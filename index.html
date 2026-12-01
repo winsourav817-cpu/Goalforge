@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GoalForge</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#18222E">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#E8ECF0;--surf:#F7F9FB;--ink:#18222E;--mute:#5B6877;--line:#CDD5DE;--green:#1E8A5A;--red:#C4423C;--amber:#E0A21B;--amberink:#2A1D00;--focus:#2457D6;
+--font:system-ui,-apple-system,"Segoe UI",sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151B23;--surf:#1D252F;--ink:#E7ECF2;--mute:#97A4B3;--line:#2E3946;--green:#2E9E6C;--red:#9C3B3B;--amber:#D6A02E;--focus:#7FA2FF}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#151B23;--surf:#1D252F;--ink:#E7ECF2;--mute:#97A4B3;--line:#2E3946;--green:#2E9E6C;--red:#9C3B3B;--amber:#D6A02E;--focus:#7FA2FF}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--font)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+main{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0}
+h2{font-size:22px;margin:0;font-weight:800}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.brand{font-weight:800;letter-spacing:-.01em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--surf);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.warn{border-color:var(--red);color:var(--red)}
+.btn.sm{padding:4px 9px;font-size:14px}
+.btn:disabled{opacity:.35;cursor:default}
+select,input[type=text],input[type=number],textarea{border:1px solid var(--line);background:var(--surf);border-radius:8px;padding:8px 10px;width:100%}
+select{width:auto;max-width:240px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:14px 0 6px}
+.bar i{display:block;height:100%;background:var(--green);transition:width .3s}
+.mute{color:var(--mute)}
+.layout{display:grid;gap:20px;grid-template-columns:1fr;margin-top:20px}
+@media(min-width:860px){.layout{grid-template-columns:1.1fr 1fr;align-items:start}.panel{position:sticky;top:16px}}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
+.tile{border:0;border-radius:10px;min-height:68px;padding:8px;text-align:left;cursor:pointer;color:#fff;display:flex;flex-direction:column;justify-content:space-between}
+.tile b{font-size:18px}
+.tile small{font-size:12px;font-weight:600}
+.st-done{background:var(--green)}.st-open{background:var(--red)}.st-empty{background:var(--amber);color:var(--amberink)}
+.tile.sel{outline:3px solid var(--ink);outline-offset:2px}
+.tile svg{width:22px;height:22px}
+.panel,.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:18px}
+.tasks{list-style:none;margin:14px 0;padding:0;display:grid;gap:6px}
+.task{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.task input[type=checkbox]{width:22px;height:22px;accent-color:var(--green);flex:none}
+.task .t{flex:1;min-width:0;overflow-wrap:anywhere;cursor:text;background:none;border:0;text-align:left;padding:4px}
+.task.done .t{text-decoration:line-through;color:var(--mute)}
+.banner{border-radius:10px;padding:10px 12px;font-weight:600;margin-top:12px}
+.banner.ok{background:var(--green);color:#fff}
+.banner.none{background:var(--amber);color:var(--amberink)}
+form.add{display:flex;gap:8px}
+label{display:grid;gap:4px;font-weight:600}
+.fields{display:grid;gap:14px;max-width:560px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile.lock{background:var(--line);color:var(--mute);cursor:not-allowed}
+.draft{display:grid;gap:8px;margin:14px 0}.draft .r{display:flex;gap:8px}
+</style>
+</head>
+<body>
+<main id="app"></main><aside style="max-width:1080px;margin:0 auto;padding:0 16px 24px"><button class="btn" id="installApp">Install GoalForge</button> <button class="btn" id="shareApp">Share app</button><p class="mute" id="appStatus" role="status">Your data stays in this browser. Export backups regularly.</p></aside>
+<script>
+const KEY="goalforge:v1";
+const S={plans:[],active:null,day:1,editing:null,creating:false,confirmDel:false,focus:null,draft:[],view:"days",menu:null,delId:null,ach:[],sub:null,flow:null,proof:"",proofNote:"",proofErr:"",toast:"",topMenu:false,histOpen:false,bakText:"",bakMsg:"",bakErr:false,impText:"",impAsk:false,eraseAsk:false,delStep:0};const MAX=4;const maxFor=n=>n<=7?2:MAX;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"id"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d&&Array.isArray(d.plans)){S.plans=d.plans;S.active=d.active;S.ach=Array.isArray(d.ach)?d.ach:[]}}catch(e){}S.plans.forEach(migrate);
+  if(!S.plans.find(p=>p.id===S.active))S.active=S.plans[0]?S.plans[0].id:null;S.creating=!S.plans.length;pickDay()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({plans:S.plans,active:S.active,ach:S.ach}));return true}catch(e){document.getElementById("appStatus").textContent="Storage failed. Export a backup now; recent changes may not survive closing the app.";return false}}
+const plan=()=>S.plans.find(p=>p.id===S.active);
+const stat=d=>{const n=d.tasks.length,c=d.tasks.filter(t=>t.completed).length;return{n,c,s:!n?"empty":c===n?"done":"open"}};
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const fmt=s=>parse(s).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+const fmtS=s=>parse(s).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+const dateOf=(p,n)=>addD(p.startDate,n-1);
+const endText=(s,n)=>fmt(addD(s,n-1));
+const unlocked=(p,n)=>dateOf(p,n)<=ymd(new Date())||(n>1&&stat(p.days[n-1]).s==="done");
+const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+function migrate(p){p.startDate=p.startDate||ymd(new Date(p.createdAt));p.perDay=p.perDay||3;p.reason=p.reason||"";p.templates=p.templates||[];
+  Object.values(p.days).forEach(d=>{if(d.committed===undefined)d.committed=d.tasks.length>0;if(d.editsUsed===undefined)d.editsUsed=0})}
+function initDraft(){const p=plan();if(!p)return;if(p.days[S.day].committed){S.draft=[];return}
+  S.draft=Array.from({length:Math.min(maxFor(S.day),Math.max(1,p.perDay))},(_,i)=>p.templates[i]||"")}
+function pickDay(){const p=plan();if(!p)return;let f=null;for(let i=1;i<=p.totalDays;i++){if(stat(p.days[i]).s!=="done"){f=i;break}}S.day=f||1;S.editing=null;initDraft()}
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+
+function createPlan(f){
+  const total=Math.min(365,Math.max(1,parseInt(f.days)||1)),per=Math.min(MAX,Math.max(1,parseInt(f.per)||3));
+  const tpl=f.tpl.split("\n").map(s=>s.trim()).filter(Boolean);
+  const days={};
+  for(let d=1;d<=total;d++)days[d]={dayNumber:d,tasks:[],committed:false,editsUsed:0};
+  const p={id:uid(),goal:f.goal.trim()||"Untitled goal",totalDays:total,createdAt:new Date().toISOString(),startDate:f.start||ymd(new Date()),perDay:per,reason:(f.reason||"").trim(),templates:tpl,days};
+  S.plans.push(p);S.active=p.id;S.creating=false;S.confirmDel=false;S.view="days";pickDay();save();
+}
+
+const goalDone=g=>Object.values(g.days).every(d=>stat(d).s==="done");
+const blocked=()=>S.plans.length>0;
+function delBox(g){const n=S.delStep||1,t=esc(g.goal);
+  if(n>=3)return `<div role="alertdialog" aria-modal="true" aria-label="Last chance" style="position:fixed;inset:0;z-index:50;background:#7A0C0C;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto"><div style="max-width:520px"><div style="font-size:48px" aria-hidden="true">⚠</div><h1 style="margin:8px 0 12px">This is your last chance.</h1><p style="font-size:18px">There’s a person who starts a goal, drops it, starts another, drops that too, and years later is still standing at the starting line, wondering why nothing ever changed.</p><p style="font-size:18px">Deleting “${t}” is the first step down that road. Every day, every task, every small win disappears forever. There is no undo, and the version of you who began this can’t come back to save it.</p><p style="font-size:18px"><b>Be the one who stays. Keep your goal.</b></p><div class="row" style="margin-top:20px"><button class="btn" style="background:#fff;color:#7A0C0C;border-color:#fff" data-a="canceldel">Keep my goal</button><button class="btn" style="background:transparent;color:#fff;border-color:#fff" data-a="deletegoal" data-id="${g.id}">Delete it anyway</button></div></div></div>`;
+  const msg=n===1?`<b>Please don’t do this.</b> “${t}” began as a promise you made to yourself. Something in you wanted this badly enough to write it down and give it your days. That part of you is still here, waiting for you to show up. Don’t give up on them.`
+    :`<b>Stop for a moment.</b> Every promise you break to yourself teaches your brain a quiet lesson: my word doesn’t count. The next promise gets easier to break, and the one after that. Take 5 or 10 minutes. Breathe, drink some water, walk around. If you still want to delete it after that, at least it will be a decision and not a mood.`;
+  return `<div class="banner" role="alert" style="flex-basis:100%;margin:4px 0 0;background:var(--red);color:#fff">${msg}<div class="row" style="margin-top:10px"><button class="btn sm" style="background:#fff;color:#7A0C0C;border-color:#fff" data-a="canceldel">Keep my goal</button><button class="btn sm" style="background:transparent;color:#fff;border-color:#fff" data-a="delnext">${n===1?"I still want to delete it":"Yes, I’m sure"}</button></div></div>`}
+function goalList(){if(!S.plans.length)return"";
+  return `<section class="card" style="margin-bottom:16px"><h2>Your goals</h2><ul class="tasks">${S.plans.map(g=>{
+    const open=S.menu===g.id,ask=S.delId===g.id;
+    return `<li class="task" style="flex-wrap:wrap"><div style="flex:1;min-width:0"><b>${esc(g.goal)}</b><div class="mute">${fmtS(g.startDate)} to ${fmtS(dateOf(g,g.totalDays))}, ${g.totalDays} days</div></div>
+    <button class="btn sm" data-a="open" data-id="${g.id}">Open</button>
+    <button class="btn sm" data-a="menu" data-id="${g.id}" aria-label="More options" aria-expanded="${open}">⋮</button>
+    ${open?`<div style="flex-basis:100%"><button class="btn sm warn" data-a="askdel" data-id="${g.id}">Delete goal</button></div>`:""}
+    ${ask?delBox(g):""}</li>`}).join("")}</ul></section>`}
+function setupView(){
+  return `<div class="top"><span class="brand">GoalForge</span><div class="row">${S.plans.length?'<button class="btn" data-a="cancel">Back to days</button>':""}<button class="btn" data-a="topmenu" aria-label="More options" aria-expanded="${S.topMenu}">⋮</button></div></div>${S.topMenu?'<div class="card" style="padding:8px;margin:-8px 0 12px auto;width:max-content"><div class="row"><button class="btn sm" data-a="achv">Achievements</button><button class="btn sm" data-a="hist">History</button><button class="btn sm" data-a="bak">Backup and restore</button></div></div>':""}${S.toast?`<div class="banner ok" style="margin-bottom:16px">${esc(S.toast)}</div>`:""}
+  ${goalList()}${blocked()?'<div class="banner" role="alert" style="background:var(--red);color:#fff;margin:0 0 16px">You can’t have too many goals. First try to complete the one you have.</div>':""}<section class="card"${blocked()?" hidden":""}><h1>${S.plans.length?"Start a new goal":"What are you forging?"}</h1><p class="mute">Set a goal, pick how many days it runs, and choose a starting set of daily tasks. Every day can be changed later.</p>
+  <form id="setup" class="fields">
+    <label>Goal<input type="text" name="goal" required maxlength="80" placeholder="Ship my first app"></label>
+    <label>Why do you want this?<textarea name="reason" rows="2" maxlength="200" placeholder="What will change when you reach it?"></textarea></label>
+    <div class="two"><label>Duration in days<input type="number" name="days" min="1" max="365" value="30" required></label>
+    <label>Tasks per day (max 4, week 1 max 2)<input type="number" name="per" min="1" max="4" value="3"></label></div>
+    <div class="two"><label>Start date<input type="date" name="start" required value="${ymd(new Date())}"></label><label>End date<output id="endout" class="card" style="padding:8px 10px;border-radius:8px">${endText(ymd(new Date()),30)}</output></label></div>
+    <label>Suggested tasks, one per line (optional)<textarea name="tpl" rows="5" placeholder="Write for 30 minutes&#10;Review yesterday’s notes&#10;Plan tomorrow"></textarea></label>
+    <p class="mute" style="margin:0">On the next page you’ll write each day’s tasks as you reach it. Suggestions pre-fill the boxes. Each day allows up to 4 tasks.</p>
+    <div><button class="btn pri" type="submit">Create goal and continue</button></div>
+  </form></section>`;
+}
+
+function topbar(p){return `<div class="top"><span class="brand">GoalForge</span><div class="row">${p&&p.openEnded?'<button class="btn" data-a="achieved">I achieved my goal</button>':""}<button class="btn" data-a="new">My goals</button></div></div>`}
+function mainView(){const p=plan();return(S.view==="day"&&unlocked(p,S.day))?dayView(p):daysView(p)}
+const RK="goalforge:remind";
+let REM={on:false,time:"09:00",last:""};
+try{Object.assign(REM,JSON.parse(localStorage.getItem(RK)||"{}"))}catch(e){}
+const saveRem=()=>{try{localStorage.setItem(RK,JSON.stringify(REM))}catch(e){}};
+function todayInfo(p){const T=ymd(new Date());for(let i=1;i<=p.totalDays;i++)if(dateOf(p,i)===T){const d=p.days[i],t=stat(d);
+  if(!d.committed)return{n:i,kind:"plan",msg:`Day ${i} has no tasks yet. Write today’s tasks.`};
+  if(t.s==="done")return{n:i,kind:"done",msg:`Day ${i} is complete. Nice work.`};
+  const left=t.n-t.c;return{n:i,kind:"todo",msg:`You have ${left} task${left>1?"s":""} to do today (day ${i}).`}}return null}
+function todayNote(p){const i=todayInfo(p);
+  const al=S.alert?`<div class="banner" role="alert" style="background:var(--red);color:#fff;margin:12px 0 0">${esc(S.alert)} <button class="btn sm" data-a="dismiss">Dismiss</button></div>`:"";
+  if(!i)return al;
+  return al+`<div class="banner ${i.kind==="done"?"ok":"none"}">${esc(i.msg)}${i.kind==="done"?"":` <button class="btn sm" data-a="sel" data-d="${i.n}">Open day ${i.n}</button>`}</div>`}
+function remindBox(){return `<div class="card" style="margin-top:12px;padding:12px"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-a="remtoggle" ${REM.on?"checked":""} style="width:20px;height:20px"> Remind me daily about today’s tasks</label>
+  ${REM.on?`<label style="margin-top:8px;max-width:180px">Time<input type="time" data-rem="time" value="${REM.time}"></label>`:""}
+  <div class="mute" style="margin-top:6px">${esc(S.remMsg||"Reminders appear while this page is open. They can’t arrive when it’s closed.")}</div></div>`}
+function remindTick(){if(!REM.on)return;const n=new Date(),T=ymd(n),hm=pad(n.getHours())+":"+pad(n.getMinutes());
+  if(hm<REM.time||REM.last===T)return;const p=plan();if(!p)return;const i=todayInfo(p);if(!i||i.kind==="done")return;
+  const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA/.test(ae.tagName))return;
+  REM.last=T;saveRem();let ok=false;
+  try{if(window.Notification&&Notification.permission==="granted"){new Notification("GoalForge",{body:i.msg});ok=true}}catch(e){}
+  if(!ok)S.alert=i.msg;render()}
+const doneCount=p=>Object.values(p.days).filter(d=>stat(d).s==="done").length;
+const flowStep=p=>S.flow==="skip"?null:S.flow||((!p.openEnded&&doneCount(p)===p.totalDays)?"ask":null);
+function addDay(p){const n=p.totalDays+1;p.days[n]={dayNumber:n,tasks:[],committed:false,editsUsed:0};p.totalDays=n}
+function readImg(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.7))};im.onerror=()=>cb("");im.src=r.result};r.onerror=()=>cb("");r.readAsDataURL(file)}
+function flowView(p,st){const w=doneCount(p);let b;
+  if(st==="ask")b=`<h1>You finished all ${p.totalDays} days.</h1><p>Did you achieve your goal?</p><div class="row"><button class="btn pri" data-a="flow" data-v="celebrate">Yes, I achieved it</button><button class="btn" data-a="flow" data-v="notyet">Not yet</button></div><p><button class="btn sm" data-a="flow" data-v="skip">See my days first</button></p>`;
+  else if(st==="notyet")b=`<h1>That’s okay.</h1><p>You worked for ${w} days, and that takes real effort. We believe you can do it. Keep going.</p><label style="max-width:280px">How many more days do you think you’ll need?<input type="number" id="moreDays" min="1" max="365" value="14"></label><div class="row" style="margin-top:10px"><button class="btn pri" data-a="adddays">Add these days</button><button class="btn" data-a="openend">No end date, just keep going</button></div><p><button class="btn sm" data-a="flow" data-v="back">Back</button></p>`;
+  else if(st==="celebrate")b=`<h1>Congratulations!</h1><p style="font-size:18px">You worked for ${w} days and you finished what you started.</p><p>Be proud of your consistency. Stay humble, stay curious, and remember how you began. We believe in you.</p><div class="row"><button class="btn pri" data-a="flow" data-v="proof">Continue</button><button class="btn" data-a="flow" data-v="back">Back</button></div>`;
+  else b=`<h1>Add your proof</h1><p>Please add proof that you reached your goal. It can be a photo, a screenshot or a few words. It’s a record for you, so you always know you can do it. You can find it again from the menu on the first page.</p><label>Photo<input type="file" id="proofFile" accept="image/*"></label>${S.proof?`<img src="${S.proof}" alt="Your proof" style="max-width:100%;border-radius:10px;margin-top:10px">`:""}<label style="margin-top:10px">A few words (optional)<textarea id="proofNote" rows="3" maxlength="400">${esc(S.proofNote||"")}</textarea></label>${S.proofErr?`<div class="banner" style="background:var(--red);color:#fff">${esc(S.proofErr)}</div>`:""}<div class="row" style="margin-top:12px"><button class="btn pri" data-a="saveach">Save my achievement</button><button class="btn" data-a="flow" data-v="back">Back</button></div>`;
+  return `<div class="top"><span class="brand">GoalForge</span></div><section class="card">${b}</section>`}
+function subTop(t){return `<div class="top"><button class="btn" data-a="subback">← Back</button><span class="brand">${t}</span></div>`}
+function achView(){return subTop("Achievements")+(S.ach.length?S.ach.slice().reverse().map(a=>`<section class="card" style="margin-bottom:14px"><h2>${esc(a.goal)}</h2><div class="mute">Achieved ${fmt(a.at)}</div>${a.img?`<img src="${a.img}" alt="Proof for ${esc(a.goal)}" style="max-width:100%;border-radius:10px;margin-top:10px">`:""}${a.note?`<p>${esc(a.note)}</p>`:""}</section>`).join(""):`<section class="card"><p>Your first achievement will live here. You’ll add proof when you reach a goal.</p></section>`)}
+function parseBackup(t){try{const o=JSON.parse(t);return o&&o.app==="goalforge"&&Array.isArray(o.plans)&&o.plans.every(p=>p&&p.id&&p.days&&p.totalDays&&p.startDate)?o:null}catch(e){return null}}
+function bakView(){return subTop("Backup and restore")+(S.bakMsg?`<div class="banner ${S.bakErr?"":"ok"}" ${S.bakErr?'style="background:var(--red);color:#fff"':""} role="status" style="margin-bottom:14px">${esc(S.bakMsg)}</div>`:"")+`
+<section class="card" style="margin-bottom:14px"><h2>Back up your data</h2><p class="mute">Saves all your goals, days, tasks, achievements, history and reminder settings from this device. Keep the file somewhere safe.</p><button class="btn pri" data-a="export">Export my data</button>
+${S.bakText?`<label style="margin-top:12px">Your backup text (copy it if no file downloaded)<textarea id="bakText" rows="4" readonly>${esc(S.bakText)}</textarea></label><div style="margin-top:8px"><button class="btn sm" data-a="copybak">Copy backup</button></div>`:""}</section>
+<section class="card" style="margin-bottom:14px"><h2>Restore from a backup</h2><p class="mute">Choose a backup file, or paste the backup text. This replaces the data on this device.</p><label>Backup file<input type="file" id="bakFile" accept=".json,application/json,text/plain"></label><label style="margin-top:10px">Or paste backup text<textarea id="impText" rows="3">${esc(S.impText)}</textarea></label>
+${S.impAsk?`<div class="banner none" style="margin-top:10px">This replaces everything on this device. Continue?<div class="row" style="margin-top:8px"><button class="btn sm" data-a="cancelrestore">Cancel</button><button class="btn sm warn" data-a="restore">Yes, restore</button></div></div>`:`<div style="margin-top:10px"><button class="btn" data-a="restore">Restore</button></div>`}</section>
+<section class="card"><h2>Erase everything</h2><p class="mute">Deletes all goals, achievements and history on this device. Export a backup first.</p>
+${S.eraseAsk?`<div class="banner none">This can’t be undone. Erase everything on this device?<div class="row" style="margin-top:8px"><button class="btn sm" data-a="cancelerase">Keep my data</button><button class="btn sm warn" data-a="erase">Yes, erase everything</button></div></div>`:`<button class="btn warn" data-a="askerase">Erase all data</button>`}</section>`}
+function histView(){return subTop("History")+`<section class="card"><p class="mute">A quiet record of the goals you’ve finished. Look back kindly. It’s a record, not a scoreboard.</p>${S.histOpen?(S.ach.length?`<ul class="tasks">${S.ach.slice().reverse().map(a=>`<li class="task"><div><b>${esc(a.goal)}</b><div class="mute">${a.workedDays} days, ${fmt(a.startDate)} to ${fmt(a.endDate)}</div></div></li>`).join("")}</ul>`:"<p>Nothing here yet.</p>"):`<button class="btn" data-a="histshow">Show history</button>`}</section>`}
+function daysView(p){const fs=flowStep(p);if(fs)return flowView(p,fs);
+  let done=0;for(let i=1;i<=p.totalDays;i++)if(stat(p.days[i]).s==="done")done++;
+  const pct=Math.round(done/p.totalDays*100);
+  const tiles=Object.values(p.days).map(d=>{const n=d.dayNumber,t=stat(d),lk=!unlocked(p,n),ds=fmtS(dateOf(p,n));
+    const label=lk?LOCK+"<small>Locked</small>":t.s==="done"?CHECK:t.s==="empty"?"<small>No Tasks</small>":`<small>${t.c} of ${t.n} done</small>`;
+    const word=lk?"locked":t.s==="done"?"complete":t.s==="empty"?"no tasks":`${t.c} of ${t.n} done`;
+    return `<button class="tile ${lk?"lock":"st-"+t.s}" ${lk?"disabled":""} data-a="sel" data-d="${n}" aria-label="Day ${n}, ${ds}, ${word}"><span><b>${n}</b> <small>${ds}</small></span><span>${label}</span></button>`}).join("");
+  return `${topbar(p)}${p.reason?`<p style="font-size:19px;font-weight:600;margin:0 0 10px">Why: ${esc(p.reason)}</p>`:""}<h1>${esc(p.goal)}</h1>
+  
+  <p style="margin:8px 0 0">${p.openEnded?`Started ${fmt(p.startDate)}. No end date. You decide when you’ve arrived.`:`Starts ${fmt(p.startDate)}. Finish by ${fmt(dateOf(p,p.totalDays))}.`}</p>
+  <div class="bar" ${p.openEnded?"hidden":""} role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+  <div class="mute">${p.openEnded?`${done} days worked. Tap a day to open it.`:`${done} of ${p.totalDays} days complete (${pct}%). Tap a day to open it.`}</div>${p.openEnded&&stat(p.days[p.totalDays]).s==="done"?`<div class="banner ok" style="margin-top:12px">Day ${p.totalDays} is done. <button class="btn sm" data-a="addday">Plan day ${p.totalDays+1}</button></div>`:""}${todayNote(p)}${remindBox()}
+  <section class="grid" style="margin-top:18px" aria-label="Days">${tiles}</section>`;
+}
+function dayView(p){
+  const sel=p.days[S.day],T=ymd(new Date()),st=stat(sel),dt=dateOf(p,S.day),canDo=dt<=T,left=2-sel.editsUsed,n=S.day,mx=maxFor(n);
+  let body;
+  if(!sel.committed){
+    body=`<div class="banner none">No Tasks yet for day ${n}.</div><div style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"><span style="flex:1"><b>Start easy.</b> Small, doable tasks in weeks 1–2 build the habit. Level up later.</span><button type="button" class="btn sm" data-a="info" aria-expanded="${!!S.info}" aria-label="Why we suggest this">i</button></div>
+    ${S.info?'<p class="mute" style="margin:8px 0 0">Why we suggest this: most people quit within the first few days. Keeping your first week simple and doable makes you far more likely to stay with it.</p>':""}
+    <p class="mute" style="margin:10px 0 0">${n<=7?"Week 1: up to 2 tasks a day. From day 8, up to 4.":"Up to 4 tasks a day."} After saving, you can change wording only 2 times.</p>
+    <form data-form="draft"><div class="draft">${S.draft.map((v,i)=>`<div class="r"><input type="text" data-draft="${i}" id="d${i}" value="${esc(v)}" maxlength="140" placeholder="Task ${i+1}" aria-label="Task ${i+1}">${S.draft.length>1?`<button type="button" class="btn sm warn" data-a="rmdraft" data-i="${i}" aria-label="Remove task ${i+1}">✕</button>`:""}</div>`).join("")}</div>
+    <div class="row">${S.draft.length<mx?'<button type="button" class="btn" data-a="adddraft">Add another task</button>':""}<button class="btn pri" type="submit">Save day ${n} tasks</button></div></form>`;
+  }else{
+    const list=sel.tasks.map((t,i)=>`<li class="task${t.completed?" done":""}">
+    <input type="checkbox" data-a="toggle" data-id="${t.id}" ${t.completed?"checked":""} ${canDo?"":"disabled"} aria-label="Mark complete">
+    ${S.editing===t.id?`<form data-form="edit" data-id="${t.id}" style="flex:1"><input type="text" id="edit" value="${esc(t.text)}" maxlength="140" aria-label="Edit task"></form>`
+    :left>0?`<button class="t" data-a="edit" data-id="${t.id}" title="Edit task">${esc(t.text)}</button>`:`<span class="t" style="cursor:default">${esc(t.text)}</span>`}
+    <button class="btn sm" data-a="up" data-id="${t.id}" ${i===0?"disabled":""} aria-label="Move up">↑</button>
+    <button class="btn sm" data-a="down" data-id="${t.id}" ${i===sel.tasks.length-1?"disabled":""} aria-label="Move down">↓</button></li>`).join("");
+    const nx=(n<p.totalDays||p.openEnded)&&st.s==="done"?`<div style="margin-top:12px"><button class="btn pri" data-a="nextday">${p.days[n+1]&&p.days[n+1].committed?"Open":"Write tasks for"} day ${n+1}</button></div>`:"";
+    body=`${!canDo?`<div class="banner none">Tasks for this day can be ticked off from ${fmt(dt)}.</div>`:st.s==="done"?'<div class="banner ok">Day complete. Every task is done.</div>':""}
+    <ul class="tasks">${list}</ul>
+    <div class="mute">${left>0?`${left} of 2 wording changes left for this day.`:"No wording changes left for this day."}</div>
+    ${sel.tasks.length<mx?`<form class="add" data-form="add" style="margin-top:12px"><input type="text" id="add" maxlength="140" placeholder="Add a task (up to ${mx})" aria-label="New task"><button class="btn pri" type="submit">Add task</button></form>`:`<div class="mute" style="margin-top:12px">Maximum of ${mx} tasks reached${n<=7?" for week 1. Up to 4 from day 8":""}.</div>`}${nx}`;
+  }
+  return `<div class="top"><button class="btn" data-a="back">← All days</button><span class="brand">${esc(p.goal)}</span></div>
+  <section class="card"><h1>Day ${n}</h1><div class="mute">${fmt(dt)}${sel.committed?`, ${st.c} of ${st.n} tasks done`:""}</div>${body}</section>`;
+}
+
+function render(){
+  $app.innerHTML=S.sub==="ach"?achView():S.sub==="hist"?histView():S.sub==="bak"?bakView():(S.creating||!plan())?setupView():mainView();
+  const f=S.focus;S.focus=null;
+  if(S.editing){const e=document.getElementById("edit");if(e){e.focus();e.select()}}
+  else if(f){const e=document.querySelector(f);if(e)e.focus()}
+}
+const $app=document.getElementById("app");
+const day=()=>plan().days[S.day];
+const find=id=>day().tasks.findIndex(t=>t.id===id);
+const commit=()=>{save();render()};
+const go=n=>{S.day=n;S.editing=null;S.view="day";initDraft()};
+$app.addEventListener("click",e=>{
+  const sb=e.target.closest('button[type="submit"]');
+  if(sb&&sb.form){e.preventDefault();if(sb.form.reportValidity&&!sb.form.reportValidity())return;handleForm(sb.form);return}
+  const el=e.target.closest("[data-a]");if(!el)return;
+  const a=el.dataset.a,id=el.dataset.id,p=plan();
+  if(a==="switch")return;
+  if(a!=="menu")S.menu=null;S.toast="";
+  if(a==="sel"){if(unlocked(p,+el.dataset.d)){go(+el.dataset.d);render()}}
+  else if(a==="info"){S.info=!S.info;render()}
+  else if(a==="bak"){S.sub="bak";S.topMenu=false;S.bakText="";S.bakMsg="";S.bakErr=false;S.impText="";S.impAsk=false;S.eraseAsk=false;render()}
+  else if(a==="export"){S.bakText=JSON.stringify({app:"goalforge",v:1,plans:S.plans,active:S.active,ach:S.ach,remind:REM});S.bakErr=false;S.bakMsg="Backup ready. If no file downloaded, copy the text below and keep it safe.";
+    try{const b=new Blob([S.bakText],{type:"application/json"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download="goalforge-backup-"+ymd(new Date())+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(x){}
+    render()}
+  else if(a==="copybak"){const t=document.getElementById("bakText");try{navigator.clipboard.writeText(S.bakText).then(()=>{S.bakErr=false;S.bakMsg="Copied.";render()},()=>{t.select();document.execCommand("copy")})}catch(x){if(t)t.select()}}
+  else if(a==="cancelrestore"){S.impAsk=false;render()}
+  else if(a==="restore"){const o=parseBackup(S.impText);
+    if(!o){S.bakErr=true;S.bakMsg="That doesn’t look like a GoalForge backup. Choose the file again or paste the full text.";S.impAsk=false;render();return}
+    if(!S.impAsk){S.impAsk=true;S.bakMsg="";render();return}
+    S.plans=o.plans;S.plans.forEach(migrate);S.active=S.plans.find(x=>x.id===o.active)?o.active:(S.plans[0]?S.plans[0].id:null);S.ach=Array.isArray(o.ach)?o.ach:[];
+    if(o.remind&&typeof o.remind==="object"){Object.assign(REM,o.remind);saveRem()}
+    S.impText="";S.impAsk=false;S.bakMsg="";S.sub=null;S.creating=true;S.view="days";pickDay();save();S.toast="Backup restored.";render()}
+  else if(a==="askerase"){S.eraseAsk=true;render()}
+  else if(a==="cancelerase"){S.eraseAsk=false;render()}
+  else if(a==="erase"){S.plans=[];S.active=null;S.ach=[];S.eraseAsk=false;S.sub=null;S.creating=true;S.view="days";S.flow=null;S.delId=null;S.menu=null;REM.on=false;REM.last="";saveRem();pickDay();save();S.toast="All data erased. You can start fresh.";render()}
+  else if(a==="topmenu"){S.topMenu=!S.topMenu;render()}
+  else if(a==="achv"){S.sub="ach";S.topMenu=false;render()}
+  else if(a==="hist"){S.sub="hist";S.histOpen=false;S.topMenu=false;render()}
+  else if(a==="histshow"){S.histOpen=true;render()}
+  else if(a==="subback"){S.sub=null;S.histOpen=false;S.impAsk=false;S.eraseAsk=false;render()}
+  else if(a==="flow"){const v=el.dataset.v;S.flow=v==="back"?(p.openEnded?"skip":"ask"):v;S.proofErr="";render()}
+  else if(a==="achieved"){S.flow="celebrate";render()}
+  else if(a==="adddays"){const n=Math.min(365,Math.max(1,parseInt(document.getElementById("moreDays").value)||14));for(let i=0;i<n;i++)addDay(p);S.flow=null;S.view="days";pickDay();commit()}
+  else if(a==="openend"){p.openEnded=true;S.flow=null;S.view="days";commit()}
+  else if(a==="addday"){addDay(p);go(p.totalDays);if(S.draft.length)S.focus="#d0";commit()}
+  else if(a==="saveach"){
+    if(!S.proof&&!(S.proofNote||"").trim()){S.proofErr="Add a photo or a few words so you have something to look back on.";render();return}
+    const dn=Object.values(p.days).filter(d=>stat(d).s==="done").map(d=>d.dayNumber),ld=dn.length?Math.max(...dn):1;
+    const rec={id:uid(),goal:p.goal,reason:p.reason,workedDays:doneCount(p),startDate:p.startDate,endDate:dateOf(p,ld),img:S.proof,note:(S.proofNote||"").trim(),at:ymd(new Date())};
+    const idx=S.plans.indexOf(p);S.ach.push(rec);S.plans.splice(idx,1);
+    if(!save()){S.plans.splice(idx,0,p);S.ach.pop();S.proofErr="Couldn’t save that image here. Try a smaller photo or just add a few words.";render();return}
+    S.active=S.plans[0]?S.plans[0].id:null;S.flow=null;S.proof="";S.proofNote="";S.proofErr="";S.creating=true;S.view="days";pickDay();render();S.toast="Saved to your achievements. Well done.";render()}
+  else if(a==="dismiss"){S.alert="";render()}
+  else if(a==="remtoggle"){REM.on=el.checked;REM.last="";saveRem();S.remMsg="";
+    if(REM.on&&window.Notification&&Notification.permission==="default"){try{Notification.requestPermission().then(r=>{if(r!=="granted"){S.remMsg="Browser notifications are blocked here, so you’ll see an in-page reminder instead.";render()}})}catch(e){}}
+    render();remindTick()}
+  else if(a==="back"){S.view="days";S.editing=null;render()}
+  else if(a==="nextday"){if(p.openEnded&&!p.days[S.day+1])addDay(p);go(S.day+1);if(S.draft.length)S.focus="#d0";commit()}
+  else if(a==="toggle"){const t=day().tasks[find(id)];
+    if(t&&dateOf(p,S.day)<=ymd(new Date())){t.completed=el.checked;commit()}else render()}
+  else if(a==="edit"){if(day().editsUsed<2){S.editing=id;render()}}
+  else if(a==="up"||a==="down"){const i=find(id),j=a==="up"?i-1:i+1,t=day().tasks;if(j>=0&&j<t.length){[t[i],t[j]]=[t[j],t[i]];commit()}}
+  else if(a==="adddraft"){if(S.draft.length<maxFor(S.day)){S.draft.push("");S.focus="#d"+(S.draft.length-1);render()}}
+  else if(a==="rmdraft"){S.draft.splice(+el.dataset.i,1);render()}
+  else if(a==="new"){S.creating=true;render()}
+  else if(a==="cancel"){S.creating=false;render()}
+  else if(a==="open"){S.active=id;S.creating=false;S.view="days";S.delId=null;pickDay();commit()}
+  else if(a==="menu"){S.menu=S.menu===id?null:id;S.delId=null;S.delStep=0;render()}
+  else if(a==="askdel"){S.delId=id;S.delStep=1;S.menu=null;render()}
+  else if(a==="delnext"){S.delStep=(S.delStep||1)+1;render()}
+  else if(a==="canceldel"){S.delId=null;S.delStep=0;render()}
+  else if(a==="deletegoal"){S.plans=S.plans.filter(x=>x.id!==id);if(S.active===id)S.active=S.plans[0]?S.plans[0].id:null;
+    if(!S.plans.length)S.creating=true;S.delId=null;S.delStep=0;S.menu=null;S.view="days";pickDay();commit()}
+});
+$app.addEventListener("change",e=>{
+  if(e.target.id==="bakFile"&&e.target.files[0]){const r=new FileReader();r.onload=()=>{S.impText=String(r.result);S.impAsk=false;S.bakErr=false;S.bakMsg="Backup file loaded. Tap Restore to continue.";render()};r.readAsText(e.target.files[0])}
+  if(e.target.id==="proofFile"&&e.target.files[0]){readImg(e.target.files[0],u=>{S.proof=u;S.proofErr=u?"":"Couldn’t read that image. Try another one.";render()})}
+  if(e.target.dataset.a==="switch"){S.active=e.target.value;S.confirmDel=false;S.view="days";pickDay();commit()}
+});
+$app.addEventListener("input",e=>{const t=e.target;
+  if(t.form&&t.form.id==="setup"&&(t.name==="start"||t.name==="days")){const f=new FormData(t.form),n=Math.min(365,Math.max(1,parseInt(f.get("days"))||1));
+    if(f.get("start"))document.getElementById("endout").textContent=endText(f.get("start"),n)}
+  if(t.dataset.draft!==undefined)S.draft[+t.dataset.draft]=t.value;
+  if(t.id==="proofNote")S.proofNote=t.value;
+  if(t.id==="impText"){S.impText=t.value;S.impAsk=false}
+  if(t.dataset.rem==="time"&&t.value){REM.time=t.value;REM.last="";saveRem()}});
+$app.addEventListener("submit",e=>{e.preventDefault();handleForm(e.target)});
+function handleForm(f){
+  if(f.id==="setup"){const d=new FormData(f);createPlan({goal:d.get("goal"),reason:d.get("reason"),days:d.get("days"),per:d.get("per"),tpl:d.get("tpl"),start:d.get("start")});render()}
+  else if(f.dataset.form==="draft"){const v=S.draft.map(x=>x.trim()).filter(Boolean).slice(0,maxFor(S.day));
+    if(!v.length){S.focus="#d0";render();return}
+    const d=day();d.tasks=v.map(text=>({id:uid(),text,completed:false,createdAt:Date.now()}));d.committed=true;d.editsUsed=0;S.draft=[];commit()}
+  else if(f.dataset.form==="add"){const v=f.querySelector("#add").value.trim();
+    if(v&&day().tasks.length<maxFor(S.day))day().tasks.push({id:uid(),text:v,completed:false,createdAt:Date.now()});S.focus="#add";commit()}
+  else if(f.dataset.form==="edit"){saveEdit(f.dataset.id,f.querySelector("#edit").value)}
+}
+function saveEdit(id,v){
+  if(S.editing!==id)return;S.editing=null;v=v.trim();
+  const d=day(),t=d.tasks[find(id)];
+  if(t&&v&&v!==t.text&&d.editsUsed<2){t.text=v;d.editsUsed++}commit();
+}
+$app.addEventListener("focusout",e=>{if(e.target.id==="edit")saveEdit(S.editing,e.target.value)});
+$app.addEventListener("keydown",e=>{if(e.target.id==="edit"&&e.key==="Enter"){e.preventDefault();saveEdit(S.editing,e.target.value);return}if(e.target.id==="edit"&&e.key==="Escape"){S.editing=null;render()}});
+load();render();remindTick();setInterval(remindTick,30000);
+</script>
+<script>
+let installPrompt;
+const statusEl=document.getElementById('appStatus');
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
+document.getElementById('installApp').onclick=async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null;}else{statusEl.textContent='Use your browser menu → Install app or Add to Home Screen. On iPhone, use Safari → Share → Add to Home Screen.'}};
+document.getElementById('shareApp').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'GoalForge',url:location.href});else{await navigator.clipboard.writeText(location.href);statusEl.textContent='Link copied.'}}catch(e){statusEl.textContent='Share the address from your browser.'}};
+if('serviceWorker' in navigator && location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{statusEl.textContent='Offline support ready. Your data stays on this device. Export backups regularly.'}).catch(()=>{statusEl.textContent='Offline setup failed. Use HTTPS and reload.'});}
+if(navigator.storage?.persist)document.addEventListener('click',()=>navigator.storage.persist().catch(()=>{}),{once:true});
+</script></body>
+</html>
